@@ -1,0 +1,8 @@
+# Project-wide tooling config. There is no Python packaging here on purpose:
+# core/, pipeline/ and backend/ are imported from the repo root, not installed.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Keep the repo root on sys.path so tests can "import core" without an install step.
+pythonpath = ["."]
+addopts = "-q"
