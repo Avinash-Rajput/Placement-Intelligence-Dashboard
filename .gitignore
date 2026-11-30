@@ -1,0 +1,9 @@
+.venv/
+node_modules/
+.env
+data/raw/
+data/clean/
+data/extracted/
+*.db
+__pycache__/
+.next/
