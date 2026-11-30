@@ -1,5 +1,7 @@
 # Placement Intelligence Dashboard
 
+[![CI](https://github.com/Avinash-Rajput/Placement-Intelligence-Dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Avinash-Rajput/Placement-Intelligence-Dashboard/actions/workflows/ci.yml)
+
 Interview experiences from GeeksforGeeks, structured with an LLM into company-wise insights
 (rounds, topics, questions asked, CTC), plus a resume analyzer and an honest ATS resume tailor.
 
