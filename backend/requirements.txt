@@ -1,0 +1,10 @@
+# Backend + pipeline dependencies. Versions are pinned so a fresh clone installs
+# exactly what was tested (CLAUDE.md: pin every dependency, one reason each).
+# Install: python -m pip install -r backend/requirements.txt
+
+fastapi==0.165.0         # HTTP API for company pages, resume analysis and tailoring
+uvicorn==0.55.0          # ASGI server that runs the FastAPI app in development
+pydantic==2.14.4         # models in core/schema.py: the single source of truth for the data shape
+PyYAML==6.0.4            # reads config/companies.yaml, topics.yaml, skills.yaml for name normalisation
+python-dotenv==1.2.4     # loads .env locally so API keys stay out of the code
+pytest==9.2.0            # test runner for tests/
