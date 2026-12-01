@@ -1,5 +1,7 @@
 # Backend + pipeline dependencies. Versions are pinned so a fresh clone installs
 # exactly what was tested (CLAUDE.md: pin every dependency, one reason each).
+# Every pin must install on Python 3.11, the lowest version CI runs: the newest
+# numpy and scipy releases need 3.12+ and fail the install step there.
 # Install: python -m pip install -r backend/requirements.txt
 
 fastapi==0.165.0         # HTTP API for company pages, resume analysis and tailoring
@@ -8,6 +10,6 @@ pydantic==2.14.4         # models in core/schema.py: the single source of truth 
 PyYAML==6.0.4            # reads config/companies.yaml, topics.yaml, skills.yaml for name normalisation
 python-dotenv==1.2.4     # loads .env locally so API keys stay out of the code
 scikit-learn==1.9.1      # TF-IDF + cosine similarity for near-duplicate posts in pipeline/dedup.py
-numpy==2.4.6             # latest NumPy release compatible with the Python 3.11 CI runtime
-scipy==1.17.1            # latest SciPy release compatible with the Python 3.11 CI runtime
+numpy==2.4.6             # scans similarity rows in pipeline/dedup.py; newest release that installs on 3.11
+scipy==1.17.1            # types the sparse TF-IDF matrix in pipeline/dedup.py; newest release that installs on 3.11
 pytest==9.2.0            # test runner for tests/
