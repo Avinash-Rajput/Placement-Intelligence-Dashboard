@@ -17,4 +17,6 @@ spacy==3.8.18            # PERSON name detection in core/pii.py (anonymising pos
 # and CI get the exact model the allowlist in core/pii.py was tuned against, instead
 # of whatever "python -m spacy download en_core_web_sm" resolves to on the day.
 https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl  # the en_core_web_sm NER model core/pii.py loads
+google-genai==3.6.1      # official Gemini SDK: schema-constrained JSON mode in core/llm/gemini.py
+groq==1.7.0              # official Groq SDK: the fallback provider in core/llm/groq.py
 pytest==9.2.0            # test runner for tests/
