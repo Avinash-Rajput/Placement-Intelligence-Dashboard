@@ -12,4 +12,9 @@ python-dotenv==1.2.4     # loads .env locally so API keys stay out of the code
 scikit-learn==1.9.1      # TF-IDF + cosine similarity for near-duplicate posts in pipeline/dedup.py
 numpy==2.4.6             # scans similarity rows in pipeline/dedup.py; newest release that installs on 3.11
 scipy==1.17.1            # types the sparse TF-IDF matrix in pipeline/dedup.py; newest release that installs on 3.11
+spacy==3.8.18            # PERSON name detection in core/pii.py (anonymising posts and resumes)
+# The spaCy model is a package, not data: pinning the wheel here means a fresh clone
+# and CI get the exact model the allowlist in core/pii.py was tuned against, instead
+# of whatever "python -m spacy download en_core_web_sm" resolves to on the day.
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl  # the en_core_web_sm NER model core/pii.py loads
 pytest==9.2.0            # test runner for tests/
