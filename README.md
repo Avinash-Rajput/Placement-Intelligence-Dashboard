@@ -29,6 +29,31 @@ a student where their own resume stands against a target role.
 - **Anonymised by design** — names, emails, phone numbers and links are stripped before any LLM call,
   and resumes are processed in memory only (never written to disk, logs or the database).
 
+## Data
+
+Interview-experience posts from the
+[GeeksforGeeks interview-experiences category](https://www.geeksforgeeks.org/category/experiences/interview-experiences/),
+collected by a separate tool (`interview-scraper`, not in this repo). The current dataset is
+**5000 posts** published between 2022-08-12 and 2026-11-18.
+
+Collection follows the site's `robots.txt` (checked before every request; neither `/category/` nor
+`/interview-experiences/` is disallowed for `User-agent: *`), with a ~2 s delay and an identifying
+User-Agent. No author names are stored, and emails, phone numbers and links are masked at
+collection time.
+
+Three things to know before trusting any number from this data:
+
+- **Year skew** — 88% of posts are from 2023–2024 because GFG lists by *recently updated*. Trend
+  charts must be normalised, limited to 2023–2024, or labelled as collection coverage.
+- **Snippets only** — the site shows a post's title, date, a snippet of at most 200 characters and
+  a link to the original. It never reproduces a full post.
+- **Selection bias** — people who got selected write more posts, so the data over-represents
+  successful outcomes and must never be read as a selection rate.
+
+Full details — robots.txt, crawl settings, what is and is not stored, the privacy chain, the
+display policy and all known limitations — are in
+**[docs/data-collection.md](docs/data-collection.md)**.
+
 ## Architecture
 
 ```
