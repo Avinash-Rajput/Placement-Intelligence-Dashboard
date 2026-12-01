@@ -142,6 +142,11 @@ _COMPANIES: Final[frozenset[str]] = frozenset(
         "tcs", "tech mahindra", "texas instruments", "thales", "thoughtworks", "tiger analytics",
         "trilogy", "uber", "ust", "verizon", "visa", "vmware", "walmart", "wells fargo",
         "wipro", "wissen", "yardi", "zoho", "zomato", "zs", "zs associates", "zscaler",
+        # Measured false positives from the first full run of this step: each
+        # of these was masked because its first word is also a given name.
+        "arthur andersen", "andersen", "ashok leyland", "leyland", "bharti",
+        "carl zeiss", "zeiss", "coldwell banker", "mahindra", "morgan", "stanley",
+        "tejas", "tejas networks",
     }
 )
 
@@ -167,6 +172,7 @@ _TECHNOLOGIES: Final[frozenset[str]] = frozenset(
         "prometheus", "pycharm", "pyspark", "python", "pytorch", "r", "rabbitmq",
         "react", "react js", "reactjs", "redis", "redux", "rest", "ruby", "rust",
         "scala", "scikit learn", "sklearn", "scrum", "seaborn", "selenium", "shell",
+        "dev", "dsa", "software", "web", "web dev", "full stack", "fullstack",
         "snowflake", "soap", "solr", "spark", "spring", "spring boot", "spring mvc",
         "sql", "sqlite", "sqoop", "struts", "svelte", "swagger", "swift", "tableau",
         "tailwind", "tcp", "tensorflow", "terraform", "tomcat", "typescript", "ubuntu",
@@ -187,7 +193,7 @@ _ALGORITHMS: Final[frozenset[str]] = frozenset(
         "johnson", "kadane", "kadane's", "karger", "karatsuba", "kahn", "kmp",
         "knuth", "knuth morris pratt", "kosaraju", "kruskal", "kruskal's", "lamport",
         "levenshtein", "lru", "lfu", "manacher", "markov", "mo's", "moore", "morris",
-        "newton", "paxos", "pratt", "prim", "prim's", "rabin", "rabin karp", "raft", "round robin",
+        "newton", "paxos", "pratt", "prim", "prim's", "rabin", "rabin karp", "raft", "round robin", "robin",
         "sieve", "tarjan", "tarjan's", "trie", "warshall", "zobrist",
     }
 )
@@ -202,14 +208,35 @@ _GENERIC: Final[frozenset[str]] = frozenset(
         "coding", "company", "conclusion", "discussion", "elimination",
         "experience", "format", "intro", "introduction", "interview",
         "interviewer", "method", "non", "note", "overview", "problem", "process",
-        "question", "questions", "result", "round", "rounds", "selection",
-        "sharing", "sort", "sorting", "summary", "takeaway", "technique", "test",
-        "theorem", "tips", "variant", "verdict",
+        "developer", "engineer", "lead", "question", "questions", "result",
+        "round", "rounds", "scheduling", "selection", "sharing", "sort",
+        "sorting", "summary", "takeaway", "technique", "test", "the", "theorem",
+        "tips", "variant", "verdict",
+    }
+)
+
+#: Cities, states and countries named in these posts - the host centre, the
+#: office location, a general-knowledge answer. The model files them as GPE
+#: and they were masked whenever anything promoted that span.
+_PLACES: Final[frozenset[str]] = frozenset(
+    {
+        "ahmedabad", "aligarh", "austin", "bangalore", "bengaluru", "berlin",
+        "bhopal", "bhubaneswar", "chandigarh", "chennai", "china", "clara",
+        "coimbatore", "delhi", "dublin", "enclave", "goa", "gurgaon", "gurugram",
+        "guwahati", "hyderabad", "india", "indore", "jaipur", "jose", "kanpur",
+        "kochi", "kolkata", "london", "lucknow", "madurai", "mountain view",
+        "mumbai", "mysore", "nagpur", "nashik", "new delhi", "noida", "panchayati raj",
+        "patna", "pune", "raipur", "ranchi", "san", "san francisco", "san jose",
+        "santa", "santa clara", "saraswati pooja", "seattle", "singapore", "surat",
+        "sydney", "taiwan", "tokyo", "toronto", "trivandrum", "uk", "usa",
+        "vadodara", "varanasi", "visakhapatnam", "vizag",
     }
 )
 
 #: Everything never replaced with `[NAME]`, compared lowercased.
-ALLOWLIST: Final[frozenset[str]] = _COMPANIES | _TECHNOLOGIES | _ALGORITHMS | _GENERIC
+ALLOWLIST: Final[frozenset[str]] = (
+    _COMPANIES | _TECHNOLOGIES | _ALGORITHMS | _GENERIC | _PLACES
+)
 
 #: Given names, the positive evidence that a span really is a person.
 #:
@@ -349,7 +376,10 @@ _ORG_MARKERS: Final[frozenset[str]] = frozenset(
         "academy", "ashram", "bank", "campus", "channel", "college", "company",
         "consultancy", "consulting", "corp", "corporation", "drive", "experience",
         "experiences", "foundation", "group", "hiring", "hospital", "inc",
-        "institute", "interview", "interviews", "labs", "laboratories", "limited",
+        "banker", "capital", "career", "enterprises", "hall", "holdings",
+        "industries", "international", "institute", "interview", "interviews",
+        "labs", "laboratories", "limited", "motors", "networks", "portal",
+        "ventures",
         "ltd", "placement", "playlist", "private", "pvt", "recruitment", "school",
         "mahavidyalaya", "nagar", "niketan", "polytechnic", "sansthan", "services",
         "society", "solutions", "systems", "team", "technologies", "trust",

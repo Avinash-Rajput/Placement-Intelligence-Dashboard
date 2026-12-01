@@ -382,6 +382,68 @@ def test_weak_cues_do_not_promote_an_organisation_or_a_heading(text: str) -> Non
     assert mask_text(text) == text
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Employers whose first word is also a given name. Every one of these
+        # was masked in the first full run of the step and counted in the
+        # 47-occurrence "employer named after a founder" class.
+        "Tejas Networks visited our campus",
+        "I was interviewed at Morgan Stanley Capital International",
+        "Morgan Stanley Career Portal had the application form",
+        "Ashok Leyland and Carl Zeiss came for the drive",
+        "Arthur Andersen and Bharti Enterprises were there",
+        "Coldwell Banker Richard Ellis hired from our college",
+        "Anand Mahindra spoke at the event",
+    ],
+)
+def test_employers_named_after_a_founder_are_not_masked(text: str) -> None:
+    assert mask_text(text) == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # "Dev" is how these posts abbreviate development (38 occurrences
+        # masked), and Round Robin appears in forms the exact phrase misses
+        # (11 occurrences).
+        "I was asked about Web Dev and DSA && Dev basics",
+        "The Software Dev Engineer role was open",
+        "Dev Lead reviewed my code",
+        "Process scheduling: FCFS, Robin Scheduling and Robin Algorithm",
+    ],
+)
+def test_abbreviations_and_algorithm_variants_are_not_masked(text: str) -> None:
+    assert mask_text(text) == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Host centres, office locations and general-knowledge answers: 29
+        # occurrences masked, all filed as GPE by the model.
+        "The office is in Santa Clara and San Jose",
+        "Locations: Mountain View, Austin, and Bangalore",
+        "Member 3: How is education in Guwahati and Varanasi?",
+        "Questions on Panchayati Raj came up",
+        "Sandeep Unnikrishnan Hall hosted the drive",
+    ],
+)
+def test_place_names_are_not_masked(text: str) -> None:
+    assert mask_text(text) == text
+
+
+def test_a_surname_that_is_also_a_city_is_still_masked() -> None:
+    """Places are allowlisted, but not as "vocabulary wins" evidence.
+
+    Otherwise a span like "Sarah Austin" would survive on the strength of the
+    city, which would be a privacy failure rather than a content one.
+    """
+    masked = mask_text("The interviewer was Sarah Austin from the Amazon team")
+    assert "Sarah" not in masked and "Austin" not in masked
+    assert "Amazon" in masked
+
+
 def test_a_title_still_promotes_an_organisation_labelled_span() -> None:
     masked = mask_text("Board: Mr. Arvind Saxena asked about the market")
     assert "Arvind" not in masked and "Saxena" not in masked
