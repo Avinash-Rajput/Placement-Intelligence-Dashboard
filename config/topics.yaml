@@ -1,0 +1,295 @@
+# Interview topic -> its category and the ways posts spell it.
+#
+# Why this file exists: the company page groups a round's topics ("Round 1:
+# DSA - arrays, DP") and the resume features compare a student's skills against
+# what a company asks. Both need one name per topic: "DP", "dp",
+# "dynamic programing" and "memoization" are the same thing to a student
+# preparing, and counting them separately makes every chart wrong.
+#
+# Format: canonical topic -> {category, aliases}. The canonical name is always
+# matched too, so it is not repeated in its own alias list. Matching is
+# case-insensitive and ignores punctuation (see core/aliases.py).
+#
+# category is one of (core/aliases.py rejects anything else):
+#   dsa          data structures and algorithms, the coding rounds
+#   core         core computer science: OS, DBMS, networks, OOP
+#   aptitude     online-test material: quant, reasoning, verbal, puzzles
+#   design       system and low-level design, architecture
+#   behavioural  HR and managerial rounds
+#   language     a programming language asked about as a subject
+#
+# Rules for adding an entry:
+# * Keep the grain of what posts actually list. "Paging" is an alias of Memory
+#   Management because posts name the sub-topic but students revise the chapter.
+# * Do not add an alias that belongs to a different topic at a finer grain
+#   (e.g. "binary search" is its own topic, not an alias of Searching).
+# * No alias may appear under two topics; core/aliases.py raises on that.
+# * One-or-two-letter aliases are only safe when they are unambiguous in
+#   placement posts ("DP", "OS", "CN") - never add "BS", "DS" is fine, "MS" is not.
+
+# --- Data structures and algorithms --------------------------------------
+Arrays:
+  category: dsa
+  aliases: [array, 1d array, array problems]
+Strings:
+  category: dsa
+  aliases: [string, string manipulation, string problems]
+Linked List:
+  category: dsa
+  aliases: [linked lists, singly linked list, doubly linked list, circular linked list]
+Stack:
+  category: dsa
+  aliases: [stacks]
+Queue:
+  category: dsa
+  aliases: [queues, deque, circular queue]
+Hashing:
+  category: dsa
+  aliases: [hash map, hashmap, hash table, hashtable, hash set, hashset, maps]
+Trees:
+  category: dsa
+  aliases: [tree, binary tree, binary trees, tree traversal, n-ary tree]
+Binary Search Tree:
+  category: dsa
+  aliases: [bst, binary search trees, balanced bst, avl tree]
+Heap:
+  category: dsa
+  aliases: [heaps, priority queue, min heap, max heap]
+Trie:
+  category: dsa
+  aliases: [tries, prefix tree]
+Graphs:
+  category: dsa
+  aliases: [graph, graph theory, graph problems, topological sort, dijkstra, shortest path]
+BFS:
+  category: dsa
+  aliases: [breadth first search, level order traversal]
+DFS:
+  category: dsa
+  aliases: [depth first search]
+Dynamic Programming:
+  category: dsa
+  aliases: [dp, dynamic programing, memoization, memoisation, tabulation, dp on trees]
+Greedy:
+  category: dsa
+  aliases: [greedy algorithms, greedy algorithm, greedy approach]
+Recursion:
+  category: dsa
+  aliases: [recursive problems, recursion problems]
+Backtracking:
+  category: dsa
+  aliases: [back tracking, n queens, n-queens]
+Sorting:
+  category: dsa
+  aliases: [sort, sorting algorithms, sorting algorithm, merge sort, quick sort, bubble sort]
+Searching:
+  category: dsa
+  aliases: [search algorithms, linear search]
+Binary Search:
+  category: dsa
+  aliases: [binary search on answer, bisection]
+Two Pointers:
+  category: dsa
+  aliases: [two pointer, 2 pointers, two pointer approach]
+Sliding Window:
+  category: dsa
+  aliases: [sliding windows, window sliding]
+Bit Manipulation:
+  category: dsa
+  aliases: [bitwise, bitwise operators, bit masking, bitmask, bit magic, bits]
+Matrix:
+  category: dsa
+  aliases: [matrices, 2d array, 2d arrays, grid, grid problems]
+Divide and Conquer:
+  category: dsa
+  aliases: [divide & conquer]
+Disjoint Set:
+  category: dsa
+  aliases: [union find, dsu, disjoint set union]
+Segment Tree:
+  category: dsa
+  aliases: [segment trees, range query]
+Fenwick Tree:
+  category: dsa
+  aliases: [fenwick, binary indexed tree]
+Math:
+  category: dsa
+  aliases: [maths, mathematics, number theory, prime numbers, modular arithmetic]
+Data Structures:
+  category: dsa
+  aliases: [ds, data structure, dsa, data structures and algorithms, data structures & algorithms]
+Time and Space Complexity:
+  category: dsa
+  aliases: [big o, big o notation, asymptotic analysis, complexity analysis, time complexity, space complexity]
+
+# --- Core computer science -----------------------------------------------
+OOP:
+  category: core
+  aliases: [oops, object oriented programming, object-oriented programming, oops concepts, objected oriented programming, oop concepts]
+DBMS:
+  category: core
+  aliases: [database management system, database management systems, databases, database, rdbms]
+SQL:
+  category: core
+  aliases: [sql queries, structured query language, joins, sql joins, subqueries]
+Normalisation:
+  category: core
+  aliases: [normalization, normal form, normal forms, denormalisation, denormalization]
+Indexing:
+  category: core
+  aliases: [database indexing, indexes, clustered index]
+Transactions:
+  category: core
+  aliases: [acid, acid properties, transaction management, concurrency control]
+Operating System:
+  category: core
+  aliases: [os, operating systems, os concepts]
+Process Scheduling:
+  category: core
+  aliases: [cpu scheduling, scheduling algorithms, round robin scheduling]
+Memory Management:
+  category: core
+  aliases: [paging, virtual memory, segmentation, page replacement]
+Deadlock:
+  category: core
+  aliases: [deadlocks, deadlock avoidance, bankers algorithm]
+Multithreading:
+  category: core
+  aliases: [threads, threading, multi threading, concurrency, process vs thread, mutex, semaphore]
+Computer Networks:
+  category: core
+  aliases: [cn, computer network, networking, networks, networking concepts]
+OSI Model:
+  category: core
+  aliases: [osi, osi layers, osi layer model]
+TCP/IP:
+  category: core
+  aliases: [tcp, transmission control protocol, tcp ip model, udp, tcp vs udp]
+HTTP:
+  category: core
+  aliases: [https, http protocol, http methods, status codes]
+DNS:
+  category: core
+  aliases: [domain name system]
+REST API:
+  category: core
+  aliases: [rest, restful api, rest apis, api, apis]
+Computer Architecture:
+  category: core
+  aliases: [coa, computer organisation, computer organization, computer organisation and architecture]
+Software Engineering:
+  category: core
+  aliases: [sdlc, software development life cycle, software development models, waterfall model]
+Cloud Computing:
+  category: core
+  aliases: [cloud, cloud concepts, cloud fundamentals]
+Git:
+  category: core
+  aliases: [version control, git commands, branching and merging]
+Linux:
+  category: core
+  aliases: [unix, linux commands, linux basics]
+
+# --- Design --------------------------------------------------------------
+System Design:
+  category: design
+  aliases: [hld, high level design, system designing, architecture design]
+Low Level Design:
+  category: design
+  aliases: [lld, low-level design, object oriented design, ood, class diagram]
+Design Patterns:
+  category: design
+  aliases: [design pattern, singleton, singleton pattern, factory pattern, observer pattern]
+Scalability:
+  category: design
+  aliases: [scaling, horizontal scaling, load balancing, caching strategies]
+Microservices:
+  category: design
+  aliases: [microservice, micro services, monolith vs microservices]
+
+# --- Aptitude ------------------------------------------------------------
+Quantitative Aptitude:
+  category: aptitude
+  aliases: [quant, quants, quantitative, aptitude, aptitude test, numerical ability, arithmetic]
+Logical Reasoning:
+  category: aptitude
+  aliases: [reasoning, logical ability, logical reasoning questions, abstract reasoning]
+Verbal Ability:
+  category: aptitude
+  aliases: [verbal, english, verbal reasoning, english comprehension, reading comprehension, grammar]
+Data Interpretation:
+  category: aptitude
+  aliases: [di, charts and graphs, data sufficiency]
+Puzzles:
+  category: aptitude
+  aliases: [puzzle, brain teaser, brain teasers, riddles, logic puzzles]
+Probability:
+  category: aptitude
+  aliases: [probability questions, probability and statistics]
+Permutations and Combinations:
+  category: aptitude
+  aliases: [p&c, pnc, permutation and combination, permutations]
+
+# --- Behavioural ---------------------------------------------------------
+HR Questions:
+  category: behavioural
+  aliases: [hr round questions, hr interview questions, general hr, hr questions round]
+Tell Me About Yourself:
+  category: behavioural
+  aliases: [introduce yourself, self introduction, tell about yourself, introduction]
+Strengths and Weaknesses:
+  category: behavioural
+  aliases: [strength and weakness, strengths & weaknesses, my strengths]
+Why This Company:
+  category: behavioural
+  aliases: [why do you want to join us, why our company, why this organisation]
+Projects Discussion:
+  category: behavioural
+  aliases: [project discussion, project explanation, resume projects, projects, project based questions]
+Internship Experience:
+  category: behavioural
+  aliases: [internship discussion, internship questions, previous internship]
+Situational Questions:
+  category: behavioural
+  aliases: [situational judgement, scenario based questions, behavioural questions, behavioral questions, star method]
+Career Goals:
+  category: behavioural
+  aliases: [future plans, where do you see yourself, long term goals, higher studies]
+Teamwork:
+  category: behavioural
+  aliases: [team work, working in a team, conflict resolution, team conflict]
+Relocation:
+  category: behavioural
+  aliases: [relocation willingness, willing to relocate, bond and relocation]
+
+# --- Programming languages asked as a subject ----------------------------
+C:
+  category: language
+  aliases: [c language, c programming, pointers in c]
+"C++":
+  category: language
+  aliases: [cpp, c plus plus, c++ programming, stl]
+Java:
+  category: language
+  aliases: [core java, java programming, java language, collections framework]
+Python:
+  category: language
+  aliases: [python programming, python3, python 3, python basics]
+JavaScript:
+  category: language
+  aliases: [js, java script, ecmascript, closures and hoisting]
+"C#":
+  category: language
+  aliases: [c sharp, csharp, dotnet, .net]
+Go:
+  category: language
+  aliases: [golang, go lang]
+Kotlin:
+  category: language
+  aliases: [kotlin programming]
+TypeScript:
+  category: language
+  aliases: [type script]
+Shell Scripting:
+  category: language
+  aliases: [bash, shell script, bash scripting, shell programming]

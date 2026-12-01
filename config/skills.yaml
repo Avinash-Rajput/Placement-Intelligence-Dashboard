@@ -1,0 +1,278 @@
+# Skill -> the ways resumes and job postings spell it.
+#
+# Why this file exists: the fit score compares the skills on a resume with the
+# skills a company's experiences and a job posting mention. A resume says
+# "ReactJS", the posting says "React.js" and a post says "React" - three
+# spellings of one skill. Scoring them as three misses means telling a student
+# they have a gap they do not have, which is the worst failure of this feature.
+#
+# Format: canonical skill name -> list of aliases, spelled the way the skill's
+# own documentation spells it (that is what the UI shows). The canonical name
+# is always matched too, so it is not repeated in its own alias list. Matching
+# is case-insensitive and ignores punctuation (see core/aliases.py), so
+# "Node.js" also covers "node js" and "NODE.JS" - but not "nodejs", which is a
+# different sequence of letters and is therefore listed.
+#
+# Rules for adding an entry:
+# * A skill, not a topic: "System Design" belongs in config/topics.yaml.
+# * Keep versions out of the canonical name ("Angular", not "Angular 17"):
+#   versions change and would split one skill into many.
+# * No alias may appear under two skills; core/aliases.py raises on that.
+# * Never add an alias just because it is adjacent ("Spring" is not an alias of
+#   "Spring Boot"): the fit score would then claim a skill the resume lacks.
+
+# --- Programming languages -----------------------------------------------
+Python:
+  - python3
+  - python 3
+Java:
+  - core java
+  - java se
+JavaScript:
+  - js
+  - java script
+  - ecmascript
+  - es6
+TypeScript:
+  - type script
+C:
+  - c language
+  - c programming
+"C++":
+  - cpp
+  - c plus plus
+"C#":
+  - c sharp
+  - csharp
+Go:
+  - golang
+  - go lang
+Rust:
+  - rust lang
+Kotlin: []
+Swift: []
+PHP: []
+Ruby: []
+Scala: []
+R:
+  - r language
+MATLAB:
+  - mat lab
+SQL:
+  - structured query language
+
+# --- Frontend ------------------------------------------------------------
+HTML:
+  - html5
+CSS:
+  - css3
+React:
+  - reactjs
+  - react.js
+Next.js:
+  - nextjs
+Angular:
+  - angularjs
+  - angular.js
+Vue.js:
+  - vuejs
+  - vue
+Redux:
+  - redux toolkit
+Tailwind CSS:
+  - tailwind
+  - tailwindcss
+Bootstrap:
+  - bootstrap 5
+jQuery:
+  - jquery.js
+
+# --- Backend and APIs ----------------------------------------------------
+Node.js:
+  - nodejs
+  - node
+Express.js:
+  - expressjs
+  - express
+Django:
+  - django rest framework
+  - drf
+Flask: []
+FastAPI:
+  - fast api
+Spring Boot:
+  - springboot
+Spring:
+  - spring framework
+  - spring mvc
+".NET":
+  - dotnet
+  - asp.net
+  - dot net
+Laravel: []
+Ruby on Rails:
+  - rails
+  - ror
+GraphQL:
+  - graph ql
+REST API:
+  - rest
+  - restful api
+  - rest apis
+  - restful apis
+gRPC:
+  - grpc
+Microservices:
+  - microservice
+  - micro services
+
+# --- Databases and storage ----------------------------------------------
+MySQL:
+  - my sql
+PostgreSQL:
+  - postgres
+  - postgre sql
+MongoDB:
+  - mongo
+  - mongo db
+SQLite:
+  - sql lite
+Oracle Database:
+  - oracle db
+  - pl/sql
+  - plsql
+Redis:
+  - redis cache
+Elasticsearch:
+  - elastic search
+  - elk stack
+Cassandra:
+  - apache cassandra
+Firebase:
+  - firestore
+Snowflake:
+  - snowflake data warehouse
+BigQuery:
+  - big query
+
+# --- Data, analytics and machine learning --------------------------------
+NumPy:
+  - numpy array
+Pandas:
+  - pandas dataframe
+scikit-learn:
+  - sklearn
+  - scikit learn
+TensorFlow:
+  - tensor flow
+PyTorch:
+  - torch
+Keras: []
+OpenCV:
+  - open cv
+  - cv2
+Machine Learning:
+  - ml
+  - machine learning models
+Deep Learning:
+  - dl
+  - neural networks
+Natural Language Processing:
+  - nlp
+  - text processing
+Computer Vision:
+  - image processing
+Power BI:
+  - powerbi
+  - power b.i.
+Tableau: []
+Microsoft Excel:
+  - excel
+  - ms excel
+  - advanced excel
+Apache Spark:
+  - spark
+  - pyspark
+Hadoop:
+  - apache hadoop
+  - hdfs
+  - mapreduce
+Apache Kafka:
+  - kafka
+Apache Airflow:
+  - airflow
+
+# --- DevOps, cloud and tooling -------------------------------------------
+Git:
+  - version control
+GitHub:
+  - git hub
+GitLab:
+  - git lab
+Docker:
+  - containerisation
+  - containerization
+  - docker compose
+Kubernetes:
+  - k8s
+  - kube
+Jenkins:
+  - jenkins pipeline
+CI/CD:
+  - ci cd
+  - continuous integration
+  - continuous deployment
+Terraform:
+  - terra form
+Ansible: []
+Nginx:
+  - nginx server
+AWS:
+  - amazon web services
+  - aws cloud
+Microsoft Azure:
+  - azure
+Google Cloud Platform:
+  - gcp
+  - google cloud
+Linux:
+  - unix
+  - linux administration
+Bash:
+  - shell scripting
+  - bash scripting
+
+# --- Mobile --------------------------------------------------------------
+Android:
+  - android development
+  - android studio
+iOS:
+  - ios development
+Flutter:
+  - flutter sdk
+React Native:
+  - react-native
+
+# --- Testing and quality -------------------------------------------------
+Selenium:
+  - selenium webdriver
+JUnit:
+  - junit 5
+pytest:
+  - py test
+Postman:
+  - postman api testing
+Unit Testing:
+  - unit tests
+  - test driven development
+  - tdd
+
+# --- Ways of working -----------------------------------------------------
+Agile:
+  - agile methodology
+Scrum:
+  - scrum master
+Jira:
+  - atlassian jira
+Figma:
+  - figma design

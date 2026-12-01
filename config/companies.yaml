@@ -1,0 +1,262 @@
+# Company name -> the ways posts actually spell it.
+#
+# Why this file exists: a GeeksforGeeks post may say "TCS", "Tata Consultancy
+# Services", "TCS NQT" or "TCS Digital" and all four are one company page on
+# the site. Without this map the same employer splits into four pages, each
+# with a quarter of the experiences, and the company page becomes useless.
+#
+# Format: canonical display name -> list of aliases. The canonical name is
+# always matched too, so it is not repeated in its own alias list. Matching is
+# case-insensitive and ignores punctuation (see core/aliases.py), so
+# "HCLTech", "hcltech" and "HCL-Tech" need only one entry here.
+#
+# Rules for adding an entry:
+# * The canonical name is the company's current public name, spelled the way
+#   it should appear on the site.
+# * Hiring-process names ("TCS NQT", "Wipro Turbo") are aliases, not separate
+#   companies: students write them as the employer.
+# * Former names of a merged or renamed entity are aliases ("Mindtree" ->
+#   LTIMindtree) because the experience still describes that interview.
+# * No alias may appear under two companies; core/aliases.py raises on that.
+# * Do not add an alias that is a real word used in other contexts (e.g. "MS"
+#   for Microsoft, which also means a master's degree in these posts).
+
+# --- Indian IT services and consulting -----------------------------------
+TCS:
+  - Tata Consultancy Services
+  - Tata Consultancy
+  - TCS Digital
+  - TCS Ninja
+  - TCS NQT
+  - TCS Prime
+Infosys:
+  - Infy
+  - Infosys Limited
+  - Infosys Ltd
+  - Infosys BPM
+  - Infosys Springboard
+Wipro:
+  - Wipro Technologies
+  - Wipro Limited
+  - Wipro Turbo
+  - Wipro Elite
+  - WILP
+Accenture:
+  - Accenture Solutions
+  - Accenture India
+  - Accenture Technology
+Cognizant:
+  - CTS
+  - Cognizant Technology Solutions
+  - Cognizant GenC
+  - GenC
+Capgemini:
+  - Capgemini India
+  - Capgemini Technology Services
+  - Capgemini Engineering
+HCLTech:
+  - HCL
+  - HCL Technologies
+  - HCL Tech
+Tech Mahindra:
+  - TechM
+  - Tech M
+  - Mahindra Satyam
+LTIMindtree:
+  - LTI
+  - Mindtree
+  - L&T Infotech
+  - Larsen and Toubro Infotech
+  - Larsen & Toubro Infotech
+Mphasis:
+  - Mphasis Limited
+Persistent Systems:
+  - Persistent
+  - Persistent Systems Limited
+Hexaware:
+  - Hexaware Technologies
+Virtusa:
+  - Virtusa Consulting
+  - Virtusa Polaris
+Zensar:
+  - Zensar Technologies
+Birlasoft:
+  - Birla Soft
+Thoughtworks:
+  - Thought Works
+Publicis Sapient:
+  - Sapient
+  - Sapient Consulting
+Nagarro:
+  - Nagarro Software
+
+# --- Audit and consulting firms ------------------------------------------
+Deloitte:
+  - Deloitte USI
+  - Deloitte India
+  - Deloitte Consulting
+  - Deloitte Touche Tohmatsu
+PwC:
+  - PricewaterhouseCoopers
+  - Price Waterhouse Coopers
+  - PwC India
+  - PwC AC
+EY:
+  - Ernst and Young
+  - Ernst & Young
+  - EY GDS
+  - EY India
+KPMG:
+  - KPMG India
+  - KPMG Global Services
+  - KGS
+
+# --- Global product and platform companies -------------------------------
+IBM:
+  - International Business Machines
+  - IBM India
+  - IBM ISL
+Microsoft:
+  - MSFT
+  - Microsoft India
+  - Microsoft IDC
+Google:
+  - Alphabet
+  - Google India
+Amazon:
+  - AWS
+  - Amazon Web Services
+  - Amazon India
+  - Amazon Development Centre
+Meta:
+  - Facebook
+  - Meta Platforms
+Adobe:
+  - Adobe Systems
+  - Adobe India
+Oracle:
+  - Oracle India
+  - Oracle Corporation
+SAP:
+  - SAP Labs
+  - SAP Labs India
+  - SAP India
+Salesforce:
+  - Salesforce India
+  - Salesforce dot com
+Cisco:
+  - Cisco Systems
+Intel:
+  - Intel India
+  - Intel Corporation
+NVIDIA:
+  - Nvidia Graphics
+Qualcomm:
+  - Qualcomm India
+  - Qualcomm Technologies
+Texas Instruments:
+  - TI
+  - Texas Instrument
+AMD:
+  - Advanced Micro Devices
+Micron:
+  - Micron Technology
+VMware:
+  - VM Ware
+Dell Technologies:
+  - Dell
+  - Dell EMC
+ServiceNow:
+  - Service Now
+Atlassian:
+  - Atlassian India
+Uber:
+  - Uber India
+  - Uber Technologies
+
+# --- Hardware, electronics and engineering -------------------------------
+Samsung:
+  - Samsung Electronics
+  - Samsung R&D
+  - Samsung Research Institute
+  - SRIB
+Bosch:
+  - Robert Bosch
+  - Bosch Global Software Technologies
+  - BGSW
+  - RBEI
+Siemens:
+  - Siemens India
+  - Siemens Technology
+Honeywell:
+  - Honeywell Technology Solutions
+  - HTS
+Nokia:
+  - Nokia Networks
+  - Nokia Solutions and Networks
+Ericsson:
+  - Ericsson India
+
+# --- Banking, financial services and trading -----------------------------
+Goldman Sachs:
+  - GS
+  - Goldman
+Morgan Stanley:
+  - Morgan Stanley Advantage Services
+JPMorgan Chase:
+  - JPMC
+  - JP Morgan
+  - JPMorgan
+  - Chase
+Barclays:
+  - Barclays India
+  - Barclays Technology
+Deutsche Bank:
+  - DB India
+  - Deutsche India
+Wells Fargo:
+  - Wells Fargo India
+American Express:
+  - Amex
+D. E. Shaw:
+  - DE Shaw
+  - De Shaw and Co
+
+# --- Indian internet and product companies -------------------------------
+Flipkart:
+  - Flipkart Internet
+# Owned by Flipkart, but a separate entry on purpose: students sit a separate
+# hiring process for it, so merging the two would describe neither.
+Myntra:
+  - Myntra Designs
+Walmart:
+  - Walmart Global Tech
+  - Walmart Labs
+Swiggy:
+  - Bundl Technologies
+Zomato:
+  - Eternal
+Paytm:
+  - One97
+  - One97 Communications
+PhonePe:
+  - Phone Pe
+Razorpay:
+  - Razor Pay
+Zoho:
+  - Zoho Corporation
+Freshworks:
+  - Fresh Works
+  - Freshdesk
+Sprinklr:
+  - Sprinklr India
+
+# --- Healthcare and outsourced engineering -------------------------------
+Optum:
+  - UnitedHealth Group
+  - UHG
+  - Optum Global Solutions
+GlobalLogic:
+  - Global Logic
+EPAM:
+  - EPAM Systems
