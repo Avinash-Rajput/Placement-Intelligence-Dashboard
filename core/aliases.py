@@ -41,7 +41,7 @@ import logging
 import re
 import unicodedata
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Final
@@ -66,6 +66,19 @@ SKILLS_FILE: Final[str] = "skills.yaml"
 TOPIC_CATEGORIES: Final[frozenset[str]] = frozenset(
     {"dsa", "core", "aptitude", "design", "behavioural", "language"}
 )
+
+#: The kinds a dsa topic may carry. Closed for the same reason the categories
+#: are, and with more riding on it: `pipeline/tag_questions.py` sends
+#: `structures()` and `patterns()` to the model as the only labels it may
+#: answer with, and counts the answers. A typo'd kind would quietly shrink one
+#: of those lists, and the questions it would have covered would come back
+#: null - a measurable accuracy loss with no error anywhere.
+TOPIC_KINDS: Final[frozenset[str]] = frozenset({"structure", "pattern"})
+
+#: The one category `kind` is allowed on. A pattern is a way of solving a
+#: coding problem; "OOP" and "HR Questions" have no technique to name, and
+#: letting them carry one would put them in a list the frontend groups by.
+KIND_CATEGORY: Final[str] = "dsa"
 
 #: Everything that is not a letter, a digit, `+` or `#` separates words. `+`
 #: and `#` are kept because they are part of a name ("C++", "C#"); dropping
@@ -100,6 +113,10 @@ class AliasMap:
     #: Canonical topic -> category. Empty for companies and skills, which have
     #: no category; kept on the same object so one cache entry holds one file.
     categories: Mapping[str, str]
+    #: Canonical topic -> kind, for the dsa topics that declare one. Sparse on
+    #: purpose: a topic absent from here has no kind, which is different from
+    #: having a kind we failed to read.
+    kinds: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def canonical_names(self) -> frozenset[str]:
@@ -155,6 +172,7 @@ def _load_flat(path: Path) -> AliasMap:
         by_key=by_key,
         max_words=max((len(k.split(" ")) for k in by_key), default=1),
         categories={},
+        kinds={},
     )
 
 
@@ -169,6 +187,7 @@ def _load_topics(path: Path) -> AliasMap:
     raw = _read_yaml(path)
     entries: dict[str, Sequence[str]] = {}
     categories: dict[str, str] = {}
+    kinds: dict[str, str] = {}
     for canonical, value in raw.items():
         name = str(canonical)
         if not isinstance(value, dict):
@@ -179,6 +198,22 @@ def _load_topics(path: Path) -> AliasMap:
                 f"{path.name}: {name!r} has category {category!r}, "
                 f"expected one of {sorted(TOPIC_CATEGORIES)}"
             )
+        kind = value.get("kind")
+        if kind is not None:
+            if kind not in TOPIC_KINDS:
+                raise ValueError(
+                    f"{path.name}: {name!r} has kind {kind!r}, "
+                    f"expected one of {sorted(TOPIC_KINDS)}"
+                )
+            if category != KIND_CATEGORY:
+                # A kind on a non-dsa topic would put "OOP" or "HR Questions"
+                # into `patterns()`, which is the closed list a question's
+                # solution technique is chosen from.
+                raise ValueError(
+                    f"{path.name}: {name!r} is {category!r}, so it cannot have "
+                    f"a kind; kind belongs to {KIND_CATEGORY!r} topics only"
+                )
+            kinds[name] = kind
         aliases = value.get("aliases") or []
         if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):
             raise ValueError(f"{path.name}: aliases of {name!r} must be a list of strings")
@@ -189,6 +224,7 @@ def _load_topics(path: Path) -> AliasMap:
         by_key=by_key,
         max_words=max((len(k.split(" ")) for k in by_key), default=1),
         categories=categories,
+        kinds=kinds,
     )
 
 
@@ -296,6 +332,46 @@ def topic_category(text: str) -> str | None:
     check the config still covers what posts talk about.
     """
     return _topics().categories.get(normalise_topic(text))
+
+
+def topic_kind(text: str) -> str | None:
+    """Kind of the topic `text` names: "structure", "pattern", or `None`.
+
+    `None` covers three different things on purpose - an unknown name, a topic
+    outside dsa, and a dsa topic the config gives no kind - because every
+    caller treats them the same way: the label is not a pattern, so a
+    question's `pattern` stays null rather than being guessed.
+    """
+    return _topics().kinds.get(normalise_topic(text))
+
+
+def _of_kind(kind: str) -> list[str]:
+    """The canonical topics of one kind, sorted.
+
+    Sorted rather than in file order because the result is rendered into an
+    LLM prompt (`pipeline/prompts.py`): a list that reshuffles between
+    processes would defeat a provider's prompt caching and make two tagging
+    runs impossible to compare.
+    """
+    return sorted(name for name, value in _topics().kinds.items() if value == kind)
+
+
+def structures() -> list[str]:
+    """The dsa topics that name where data is held: Arrays, Trees, Graphs, ...
+
+    One of the two closed lists `pipeline/tag_questions.py` offers the model.
+    """
+    return _of_kind("structure")
+
+
+def patterns() -> list[str]:
+    """The dsa topics that name a solution technique: Two Pointers, DP, BFS, ...
+
+    The *only* values a question's `pattern` may take. A question tagged with
+    anything outside this list has its pattern dropped to null, because the
+    frontend counts patterns and a label it cannot count is worse than none.
+    """
+    return _of_kind("pattern")
 
 
 def known_companies() -> frozenset[str]:

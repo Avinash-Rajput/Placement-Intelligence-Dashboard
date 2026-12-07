@@ -47,7 +47,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from core.aliases import known_companies, known_skills, known_topics
+from core.aliases import known_companies, known_skills, known_topics, patterns
 from core.pii import EMAIL_TAG, NAME_TAG, PHONE_TAG, URL_TAG
 from core.schema import Post
 
@@ -202,4 +202,158 @@ def build_repair_prompt(post: Post, error: str) -> str:
         "and nothing else. Do not invent a value to fill a field that was "
         "rejected: if the post does not state it, the answer is null, or an "
         "empty list."
+    )
+
+
+# --------------------------------------------------------------------------
+# Question tagging (pipeline/tag_questions.py)
+#
+# A second, much cheaper pass over the records extraction already produced.
+# It exists because `Round.topics` belongs to the round: a record can say a
+# round covered Arrays and Two Pointers without saying which question was the
+# two-pointer array problem, and the company page wants to drill down
+# Arrays (42) -> Two Pointers (11) -> the questions.
+#
+# Three things are different from the extraction prompt above, and all three
+# follow from what this pass is given:
+#
+# **The model sees question strings, not posts.** By the time a question
+# reaches here it is already a one-line summary an earlier call wrote, so
+# there is no post to re-read and no context to appeal to. That is the whole
+# reason the null rules below are stricter than the extraction prompt's: a
+# question whose text does not say what it is about cannot be rescued by
+# reading around it, so the honest answer is null rather than the label a
+# question of that shape usually has.
+#
+# **Questions are batched.** Forty per call, which turns 3,700 questions into
+# under a hundred requests - the difference between a run that fits in a free
+# tier's daily quota and one that does not. The cost is that the answer has to
+# carry the index it refers to, because a model that drops or reorders a line
+# would otherwise shift every label after it onto the wrong question. The
+# envelope that does that lives in `pipeline/tag_questions.py`; the schema is
+# how this prompt gets away with saying nothing about it.
+#
+# **Both label lists are closed.** The point of the exercise is counting, so a
+# label the frontend cannot group by is worth less than no label: the tagger
+# drops anything outside these lists to null (`pipeline/tag_questions.py`).
+# The lists are rendered from `config/topics.yaml` through `core/aliases.py`,
+# the same file the counts are grouped by, so the two can never drift.
+# --------------------------------------------------------------------------
+
+#: How many questions go in one call. Forty is a compromise between the number
+#: of requests (fewer is better: free tiers are rationed per minute and per
+#: day) and the chance of the model losing its place in a long list, which is
+#: what the per-answer index is there to catch. Forty one-line questions is
+#: roughly 1.5k characters of input, far inside any context window.
+TAG_BATCH_SIZE: int = 40
+
+#: The tagging instructions, with both closed lists filled in from `config/`.
+#: Built once at import for the same reasons `SYSTEM_PROMPT` is.
+TAG_SYSTEM_PROMPT: str = f"""\
+You label interview questions. Each question below is a one-line summary of \
+something a student was asked in a job interview. For each one you return a \
+topic and a pattern, chosen from the two lists at the bottom.
+
+Students use these labels to decide what to revise, so a label you guessed is \
+worse for them than a label left out.
+
+WHAT THE TWO LABELS MEAN
+1. topic is what the question is about. It may be any name on the Topics \
+list - a data structure, a core CS subject, an aptitude subject, an HR \
+subject - whichever one the question is about.
+2. pattern is the technique the question is meant to be solved with, and it \
+may only be a name from the Patterns list. "Find a pair with a given sum in \
+a sorted array" is topic Arrays, pattern Two Pointers: the array is what the \
+question is about, the two-pointer sweep is how it is meant to be solved.
+3. The two are independent. A question can have a topic and no pattern. No \
+question has a pattern and no topic.
+4. A question that names more than one subject gets the first one it names. \
+"Paging and ACID properties" is topic Memory Management; "OOPS and operating \
+system questions" is topic OOP. Pick one, do not merge them, and do not \
+answer null because there were two.
+5. A language named only to say what to write the answer in is not the \
+subject. "Java: print duplicate numbers in an array" is topic Arrays, not \
+Java, because the question is about the array; "Python: difference between \
+mutable and immutable objects" *is* topic Python, because the question is \
+about the language itself.
+
+WHEN THE ANSWER IS NULL
+6. null means "the question's text does not make this clear". It is a \
+correct, common answer, and it is the answer whenever you would have to \
+guess. You are shown one line per question and nothing else: there is no post \
+to read around it, so a question that does not say what it is about is null, \
+however familiar its shape.
+7. Vague text gives a topic and no pattern. "They asked an array question" is \
+topic Arrays, pattern null. "A DP problem" is topic Dynamic Programming, \
+pattern null - the post named the subject, it did not describe a problem you \
+can see the technique in. "Two medium LeetCode questions", "the usual DSA \
+round" and "some coding questions" give topic null and pattern null.
+8. HR, behavioural, aptitude and core CS questions have pattern null, \
+always. "What are your strengths and weaknesses?" is topic Strengths and \
+Weaknesses, pattern null. "Explain normalisation" is topic Normalisation, \
+pattern null. A pattern is a way of solving a coding problem, and these are \
+not coding problems.
+9. Never use a name that is not on the list below. If the right answer is \
+not on a list, that label is null. Do not substitute the nearest name, and do \
+not invent a label.
+10. Do not label a question by the company that asked it, by the round it was \
+in, or by what questions of its kind are usually about. Only by what this \
+question's own text says.
+11. confidence is how well the question's text supports what you returned: \
+high for a fully described problem, low for a one-word mention.
+
+ANSWERING
+12. Return one answer per question, each carrying the index the question was \
+given. Answer every index, including the ones where both labels are null. Do \
+not merge, split, reorder or skip questions, and do not add an index that was \
+not asked about.
+
+Topics: {_as_list(known_topics())}
+
+Patterns: {_as_list(patterns())}
+
+Return only the JSON. No explanation, no markdown fence, no field that is not \
+in the schema."""
+
+
+def build_tag_prompt(questions: Iterable[str]) -> str:
+    """Render a batch of question strings as the user message to label.
+
+    Numbered from zero so the index in the prompt is the index in the batch
+    and no arithmetic happens between the model's answer and the row written
+    (see `pipeline/tag_questions.py`). Newlines inside a question are folded
+    to spaces: a question is one line here by construction, and a stray one
+    would make the numbering ambiguous to read.
+    """
+    lines = [
+        f"{index}. {' '.join(question.split())}"
+        for index, question in enumerate(questions)
+    ]
+    return "QUESTIONS:\n" + "\n".join(lines)
+
+
+def build_tag_repair_prompt(questions: Iterable[str], error: str) -> str:
+    """Render a second attempt at a batch, after the first answer was rejected.
+
+    Worth one retry here for a reason that does not apply to extraction: a
+    batch is forty questions, and the shape of its answer is rejected as a
+    whole, so a model that writes `"confidence": "high"` once costs forty
+    questions rather than one. Without this retry that failure would also be
+    permanent - the same forty would be re-sent and rejected identically by
+    every later run, since nothing about the request would have changed.
+
+    The questions are sent again rather than the model being asked to patch
+    its own answer, and `error` is an `LLMResponseError` message - field paths
+    and error types, never values (see the module docstring, and
+    `core/llm/base.py` on why those messages are built that way).
+    """
+    return (
+        f"{build_tag_prompt(questions)}\n\n"
+        "YOUR PREVIOUS ANSWER WAS REJECTED\n"
+        f"{error}\n\n"
+        "Answer again, matching the schema exactly: one entry per question, "
+        "each with the index it refers to, and nothing but the field names "
+        "the schema allows. Do not invent a label to fill a field that was "
+        "rejected: if the question's text does not make it clear, the answer "
+        "is null."
     )
