@@ -42,6 +42,7 @@ from pipeline.tag_questions import (
     REASON_MISSING_ANSWER,
     REASON_PROVIDER_UNAVAILABLE,
     Labels,
+    QuestionProgress,
     QuestionRef,
     TagAnswer,
     clean_labels,
@@ -712,3 +713,12 @@ def test_the_prompt_is_byte_identical_between_builds() -> None:
     provider's prompt caching and making two runs impossible to compare."""
     assert build_tag_prompt(["a", "b"]) == build_tag_prompt(["a", "b"])
     assert TAG_BATCH_SIZE == 40
+
+
+def test_progress_counts_questions_not_posts() -> None:
+    """A run that says "400/427 posts" when it is on questions misinforms the
+    operator watching it."""
+    clock = iter([1000.0, 1000.0, 1030.0])
+    progress = QuestionProgress(10, every=1, monotonic=lambda: next(clock), emit=lambda line: None)
+    progress.tick()
+    assert "1/10 questions" in progress.line()

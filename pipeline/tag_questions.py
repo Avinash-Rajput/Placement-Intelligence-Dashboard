@@ -102,6 +102,20 @@ FAILURES_FILENAME: Final[str] = "question_tag_failures.jsonl"
 PROGRESS_EVERY: Final[int] = 400
 
 
+class QuestionProgress(Progress):
+    """`Progress`, counted in questions.
+
+    Everything about a long run - the ETA from the average pace so far, the
+    injected clock, the emit hook - is the same as extraction's, so the class
+    is reused rather than copied. Only the noun differs, and a run that tells
+    the operator it is on "400/427 posts" when it is on questions is a line
+    worth correcting.
+    """
+
+    def line(self) -> str:
+        return super().line().replace(" posts", " questions", 1)
+
+
 # --------------------------------------------------------------------------
 # Reading questions out of the records
 # --------------------------------------------------------------------------
@@ -742,7 +756,7 @@ def run(
     refs = list(iter_questions(read_jsonl(in_path)))
     pending = sum(1 for ref in refs if ref.key not in done)
     total = min(limit, pending) if limit is not None else pending
-    progress = Progress(total, every=PROGRESS_EVERY, emit=progress_emit)
+    progress = QuestionProgress(total, every=PROGRESS_EVERY, emit=progress_emit)
 
     failures_file.parent.mkdir(parents=True, exist_ok=True)
     with failures_file.open("a", encoding="utf-8") as handle:
