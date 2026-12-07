@@ -470,3 +470,48 @@ questions have no pattern, and the ones that do are mostly the ones whose text n
 - **Nothing here measures the two labels *together*.** A question needs the right topic *and* the
   right pattern to be found by the drill-down, and the joint accuracy is not reported because on
   10 informative pattern rows it would be an exercise in rounding.
+
+### 2.7 The corpus run
+
+```bash
+python -m pipeline.tag_questions \
+    --in data/extracted/records.jsonl \
+    --out data/extracted/question_tags.jsonl
+```
+
+Run of **2026-12-07**, `gemini-3.5-flash-lite`: **3,732 questions from 332 posts, all tagged**, in
+87 calls — 86 in the first pass plus one re-run that picked up 7 questions the model had skipped
+an index for (`missing_answer`). 294 questions were answered from the text cache as repeats of
+another, and `data/extracted/question_tag_failures.jsonl` is now empty. A third run sends nothing
+and writes nothing, which is what idempotence means for a step whose output is its cache.
+
+| | count | share |
+|---|---|---|
+| questions tagged | 3,732 | — |
+| with a `topic` | 3,338 | 89% |
+| with a `pattern` | 263 | 7% of all questions |
+| with a `pattern`, counting only questions whose topic is a DSA topic | 260 | **34% of 758** |
+
+The last row is the one to read. A pattern is only meaningful for a coding problem, and 1,202 of
+the corpus's questions are behavioural, 906 core CS, 93 aptitude — so "7% of questions have a
+pattern" mostly measures what the corpus is made of. Among the 758 questions about a data
+structure or algorithm, a third carry a technique, and all 16 patterns in `config/topics.yaml` are
+used at least five times.
+
+The drill-down the feature was built for does come out of this, at these sizes:
+
+| | |
+|---|---|
+| Arrays → Two Pointers | 31 |
+| Linked List → Two Pointers | 14 |
+| Strings → Two Pointers / Sliding Window | 13 / 13 |
+| Arrays → Sliding Window | 12 |
+| Trees → BFS | 11 |
+
+Which is the honest scale to design the company page against: corpus-wide, the largest
+structure → pattern cell holds 31 questions, so **a single company's page will usually show one
+or two questions per pattern, not the "Arrays (42) → Two Pointers (11)" of the issue's sketch**.
+Read that together with §2.5: the counts are thin, and the measurement says the pattern label is
+not yet distinguishable from silence. Grouping by `topic` is supported by both numbers; a
+`pattern` level should be presented as a filter over named questions rather than as a statistic,
+and the "Unspecified" bucket will be the largest one on the page.
