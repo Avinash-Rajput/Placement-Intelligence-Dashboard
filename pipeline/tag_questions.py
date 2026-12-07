@@ -613,8 +613,12 @@ def tag_all(
 
     * a question whose row is already in `done` is skipped entirely - no row,
       no call. That is what makes a re-run write nothing;
-    * a question whose *text* has been tagged before (in an earlier run or
-      earlier in this one) gets that answer from `cache` - a row, but no call;
+    * a question whose *text* has been tagged before (in an earlier run, or in
+      a batch this run has already had back) gets that answer from `cache` - a
+      row, but no call. Two copies of one question inside the *same* batch are
+      both sent, because the cache cannot be filled until the batch returns;
+      that costs a line in one request, and de-duplicating a batch in flight
+      would cost the one-index-per-question guarantee the matching rests on;
     * everything left is grouped into batches of `batch_size` and sent.
 
     `limit` counts questions *sent to the model*, not rows read, because what
