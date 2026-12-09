@@ -480,7 +480,14 @@ python -m pipeline.tag_questions \
 ```
 
 Run of **2026-12-07**, `gemini-3.5-flash-lite`: **3,732 questions from 332 posts, all tagged**, in
-87 calls — 86 in the first pass plus one re-run that picked up 7 questions the model had skipped
+87 calls. Those 3,732 rows carry only **3,581 distinct `(post_id, round_index, question_index)`
+keys**: `data/extracted/records.jsonl` itself holds 24 posts twice (434 rows, 410 distinct
+`post_id`s, the repeats in one contiguous band - two `pipeline/extract.py` processes appending at
+once, since its cache is read at startup), and 21 of those 24 pairs are different samplings of the
+same post rather than copies. So 151 keys are duplicated across 20 posts and 5 of them carry
+different labels in their two rows. **Issue #16's loader must not key `round_questions` on those
+three columns until `records.jsonl` is de-duplicated**; the counts in this section are over rows,
+and are within 4% of the distinct-key counts either way — 86 in the first pass plus one re-run that picked up 7 questions the model had skipped
 an index for (`missing_answer`). 294 questions were answered from the text cache as repeats of
 another, and `data/extracted/question_tag_failures.jsonl` is now empty. A third run sends nothing
 and writes nothing, which is what idempotence means for a step whose output is its cache.
