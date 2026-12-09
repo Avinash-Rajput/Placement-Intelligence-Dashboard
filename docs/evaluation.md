@@ -303,3 +303,250 @@ no inter-annotator agreement, a stratified rather than random sample), the scori
   none. Failure rates belong to a full run over `data/clean/posts_anon.jsonl`, not to this key.
 - **No corpus-level claim follows from this section.** It says how well 50 labelled posts were
   read, by three extractors, on one day, with one model.
+
+---
+
+## 2. Question tagging
+
+### 2.1 The question
+
+The extracted records hold a round's topics on the round, so they can say an Amazon round covered
+Arrays and Two Pointers without saying *which* question was the two-pointer array problem. The
+company page wants the drill-down — Arrays (42) → Two Pointers (11) → the questions — and
+`pipeline/tag_questions.py` is a second, cheap pass that produces one label pair per question:
+`topic` (any name in `config/topics.yaml`) and `pattern` (only a pattern-kind topic, i.e. a
+solution technique). Both vocabularies are closed, and anything the model answers outside them is
+dropped to `null`.
+
+Two things are being measured, and only the second is in doubt:
+
+- **topic** — can a one-line question summary be sorted into the project's topic vocabulary?
+- **pattern** — can the *intended technique* be read off that same one line? This is the claim the
+  drill-down rests on, and it is the one that could easily be false: by the time a question
+  reaches this step it is already a summary somebody else wrote, and there is no post to read
+  around it.
+
+The reference labels are `evaluation/labelled/question_tags_gold_100.jsonl`: 100 of the 427
+questions in `real_gold_50.jsonl`, drawn with `random.Random(51)`.
+
+**These are reference labels made by Claude, not hand-labelled.** The issue asks for a hand-made
+key and this is not one: the 100 label pairs were produced by Claude (Opus 5) reading the question
+text, under the rules below, and committed before the tagger had been run even once (commit
+`4167f3f`) so they are at least not anchored on its output. They are not an answer key, and §1's
+`real_gold_50.jsonl` — which *was* labelled by a person — should not be read as having the same
+standing as this file.
+
+What follows from that is the whole frame of this section, so it is stated once here and repeated
+in the tables: **the numbers below are agreement between two models, not accuracy.** Two systems
+of the same kind, asked the same question, agreeing is weak evidence that either is right — they
+share the habits that produce a wrong answer, and nothing here can tell agreement caused by both
+being correct from agreement caused by both reading a line the same mistaken way. Where they
+disagree, §2.4 and §2.5 say which of the two this author would side with, and that judgement is
+also Claude's. A person labelling these 100 questions is the work that would turn this section
+into a measurement; §2.6 says so again.
+
+Two labelling conventions were needed that §1's extraction key did not need, and both are in the
+tagging prompt as well as in the reference labels — the §1.8 point 2 mistake, not repeated:
+
+- **A question naming several subjects takes the first one.** "Paging and ACID properties" is
+  `Memory Management`. The alternative — `null`, or a set of acceptable answers — would either
+  throw away a question the text answers plainly or stop the field being single-valued.
+- **A language named only to say what to write the answer in is not the subject.** "Java: print
+  duplicate numbers in an array" is `Arrays`; "Python: difference between mutable and immutable
+  objects" is `Python`.
+
+### 2.2 How to reproduce
+
+```bash
+# the key's own questions, in record shape, so round/question indices line up with the key
+python - <<'PY'
+import json
+rows = [json.loads(l) for l in open("evaluation/labelled/real_gold_50.jsonl")]
+out = [{"post_id": r["post_id"], "source": "geeksforgeeks",
+        "rounds": [{"questions": rd.get("questions") or []}
+                   for rd in (r["label"].get("rounds") or [])]}
+       for r in rows if any(rd.get("questions") for rd in (r["label"].get("rounds") or []))]
+with open("data/extracted/gold100_questions.jsonl", "w", encoding="utf-8") as fh:
+    for row in out:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+PY
+
+# tag them (11 calls; resumes if interrupted)
+python -m pipeline.tag_questions \
+    --in data/extracted/gold100_questions.jsonl \
+    --out data/extracted/gold100_question_tags.jsonl \
+    --failures data/extracted/gold100_question_tag_failures.jsonl
+
+# score the 100 labelled ones
+python - <<'PY'
+import json
+from evaluation.score_extraction import wilson_interval
+
+def rows(path, key=lambda r: (r["post_id"], r["round_index"], r["question_index"])):
+    return {key(r): r for r in map(json.loads, open(path))}
+
+gold = rows("evaluation/labelled/question_tags_gold_100.jsonl")
+pred = rows("data/extracted/gold100_question_tags.jsonl")
+for field in ("topic", "pattern"):
+    hits = sum(g["label"][field] == pred.get(k, {}).get(field) for k, g in gold.items())
+    floor = sum(g["label"][field] is None for g in gold.values())
+    lo, hi = wilson_interval(hits, len(gold))
+    print(f"{field:8} {hits}/{len(gold)} = {hits/len(gold):.0%} ({lo:.0%}-{hi:.0%})"
+          f"   always-null floor {floor/len(gold):.0%}")
+    for k, g in gold.items():
+        want, got = g["label"][field], pred.get(k, {}).get(field)
+        if want != got:
+            print(f"    {want!r:26} vs {got!r:26} | {g['question'][:56]}")
+PY
+```
+
+Run of **2026-12-07**, `gemini-3.5-flash-lite`: 427 questions, 11 calls, no failures
+(`data/extracted/gold100_question_tag_failures.jsonl` is empty); 8 questions were answered from
+the text cache rather than sent, being repeats of another.
+
+### 2.3 Results
+
+100 questions. Every figure is **agreement with Claude's reference labels**, not accuracy: see
+§2.1. `null` is scored as its own class in both rows, so the "always-null" column is a real
+competitor and not a formality.
+
+| Field | n | Claude's reference labels | always-null floor | agreement with Claude's labels (gemini) |
+|---|---|---|---|---|
+| `topic` | 100 | 33 distinct topics; `null` 7 | 7% (3-14) | **84% (76-90)** |
+| `pattern` | 100 | `null` 90, Math 3, Two Pointers 2, Dynamic Programming 2, +3 more | 90% (83-94) | **90% (83-94)** |
+
+Figures in brackets are 95% Wilson intervals, as the labelling guide asks. They describe sampling
+error on 100 questions only, and say nothing about whether the labels being agreed with are
+right.
+
+### 2.4 Where the two labellings differ on `topic`
+
+16 disagreements — not errors, since neither side is an answer key (§2.1). The direction they are
+*not* in is the first thing to say: **the tagger never answered `null` where the reference labels
+have a topic.** That is the opposite of its behaviour on round
+`topics` in §1.5 (61 of 133 aligned rounds got no topics at all), and it is what the drill-down
+needs — a question with no topic is a question the student cannot find.
+
+Sorted by what would fix them:
+
+| What happened | n | Examples |
+|---|---|---|
+| The first-named tie-break, where the tagger answered with a later subject | 5 | "Puzzles and logical reasoning" → `Logical Reasoning`; "Searching and sorting time complexities" → `Time and Space Complexity` |
+| "resume" read as `Projects Discussion` | 2 | "Extracurricular activities on the resume", "Best thing on your resume" |
+| The reference label is `null`, and the tagger supplied the missing context | 4 | "volatile keyword and use case example" → `Java`; "@SpringBootApplication annotation" → `Java` |
+| Structure vs technique as the *topic* | 1 | "House Robber 1 and House Robber 2" → `Dynamic Programming`, where the reference label is `Arrays` with DP as the pattern |
+| Two defensible readings | 4 | "Database design challenges" `DBMS`/`System Design`; "What would you do if teammates were not cooperating?" `Teamwork`/`Situational Questions` |
+
+Only the second and fourth groups look like something to change, and both are specific: the
+`Projects Discussion` alias list in `config/topics.yaml` contains "resume projects", which invites
+a question about a résumé to land there; and the prompt never says that when a question is known
+by its technique the *topic* should still be the structure it operates on. The first group is a
+tie-break the model is told about and loses anyway, and on two of those five ("Searching and
+sorting time complexities") the model's answer is arguably the better reading of the question.
+
+### 2.5 The pattern field does not beat refusing to answer
+
+**`pattern` agrees 90% of the time, and so does answering `null` every time. The two are the same
+number, with the same interval.** The figure is carried entirely by the 90 questions where the
+reference label has no pattern, and against these labels the field is not distinguishable from
+silence.
+
+What is actually underneath it, on the 10 questions that carry information:
+
+- the model found 5 of the key's 10 patterns (Two Pointers ×2, DFS, BFS, Binary Search);
+- it missed 5, answering `null` — gcd → `Math`, "product of all elements except itself" →
+  `Prefix Sum`, "divisible by 3 over 10^9 characters" → `Math`, "sum of digits of all numbers"
+  → `Math`, "print duplicate numbers in an array" → `Hashing`. **Four of the five misses are
+  arithmetic or hashing**, the two patterns whose technique is least likely to be named in a
+  problem statement;
+- it answered a pattern on 4 questions where the key has none ("Circular shift of an array without
+  extra space" → `Two Pointers`, "maximum depth of a binary tree" → `DFS`, "BFS question" →
+  `BFS`, "maximum profit for a shop owner" → `Greedy`);
+- and it disagreed once where both answered: Kadane's algorithm as `Prefix Sum` rather than
+  `Dynamic Programming`.
+
+So the honest reading is: `topic` works and is ready for the drill-down's first level;
+`pattern` is 5 right, 5 missed, 4 over-answered on a 100-question sample, which measures as a tie
+with silence. **The second level of the drill-down should not be presented to a student as a
+count of techniques on this evidence.** Two of those groups are the reference labels' conventions
+rather than anything the tagger got wrong ("BFS question" is a vague mention by rule 7, and whether a sweep
+"without extra space" *is* Two Pointers is a fair argument), which is exactly why the raw
+disagreement list is printed above rather than summarised into a verdict.
+
+What the issue's "Unspecified" bucket is for is now a measured quantity rather than a guess: most
+questions have no pattern, and the ones that do are mostly the ones whose text names it.
+
+### 2.6 What this measurement is not
+
+- **It is not accuracy, and the labels are not independent of what they score.** The reference
+  labels were made by Claude and the tagger is Gemini — two different providers, but two systems
+  of the same kind, so their errors are correlated in ways a person's would not be. Agreement of
+  84% is consistent with both being right 84% of the time and with both being wrong together on a
+  share of the rest, and nothing in this section separates those. **Replacing these 100 labels
+  with a person's is the single change that would make §2 a measurement.** Until then, read it as
+  a consistency check that caught real problems (§2.5's tie with silence, §2.7's thin counts)
+  rather than as a score.
+- **100 questions, one labeller, no inter-annotator agreement** — the same limits §1.9 records for
+  the extraction key, and the intervals are wide: `topic` at 84% means "somewhere between 76% and
+  90%".
+- **The reference labels' questions are the human labeller's summaries, not the tagger's.** This
+  section scores the tagger on `real_gold_50.jsonl`'s question text; the corpus run tags the
+  question text `pipeline/extract.py` wrote, which is a different (and on §1.3's evidence, often
+  rougher) sentence. The agreement here is therefore an upper bound on the corpus, not a
+  measurement of it.
+- **`confidence` is not scored.** The reference labels do not carry one.
+- **Nothing here measures the two labels *together*.** A question needs the right topic *and* the
+  right pattern to be found by the drill-down, and the joint figure is not reported because on
+  10 informative pattern rows it would be an exercise in rounding.
+
+### 2.7 The corpus run
+
+```bash
+python -m pipeline.tag_questions \
+    --in data/extracted/records.jsonl \
+    --out data/extracted/question_tags.jsonl
+```
+
+Run of **2026-12-07**, `gemini-3.5-flash-lite`: **3,732 questions from 332 posts, all tagged**, in
+87 calls. Those 3,732 rows carry only **3,581 distinct `(post_id, round_index, question_index)`
+keys**: `data/extracted/records.jsonl` itself holds 24 posts twice (434 rows, 410 distinct
+`post_id`s, the repeats in one contiguous band - two `pipeline/extract.py` processes appending at
+once, since its cache is read at startup), and 21 of those 24 pairs are different samplings of the
+same post rather than copies. So 151 keys are duplicated across 20 posts and 5 of them carry
+different labels in their two rows. **Issue #16's loader must not key `round_questions` on those
+three columns until `records.jsonl` is de-duplicated**; the counts in this section are over rows,
+and are within 4% of the distinct-key counts either way — 86 in the first pass plus one re-run that picked up 7 questions the model had skipped
+an index for (`missing_answer`). 294 questions were answered from the text cache as repeats of
+another, and `data/extracted/question_tag_failures.jsonl` is now empty. A third run sends nothing
+and writes nothing, which is what idempotence means for a step whose output is its cache.
+
+| | count | share |
+|---|---|---|
+| questions tagged | 3,732 | — |
+| with a `topic` | 3,338 | 89% |
+| with a `pattern` | 263 | 7% of all questions |
+| with a `pattern`, counting only questions whose topic is a DSA topic | 260 | **34% of 758** |
+
+The last row is the one to read. A pattern is only meaningful for a coding problem, and 1,202 of
+the corpus's questions are behavioural, 906 core CS, 93 aptitude — so "7% of questions have a
+pattern" mostly measures what the corpus is made of. Among the 758 questions about a data
+structure or algorithm, a third carry a technique, and all 16 patterns in `config/topics.yaml` are
+used at least five times.
+
+The drill-down the feature was built for does come out of this, at these sizes:
+
+| | |
+|---|---|
+| Arrays → Two Pointers | 31 |
+| Linked List → Two Pointers | 14 |
+| Strings → Two Pointers / Sliding Window | 13 / 13 |
+| Arrays → Sliding Window | 12 |
+| Trees → BFS | 11 |
+
+Which is the honest scale to design the company page against: corpus-wide, the largest
+structure → pattern cell holds 31 questions, so **a single company's page will usually show one
+or two questions per pattern, not the "Arrays (42) → Two Pointers (11)" of the issue's sketch**.
+Read that together with §2.5: the counts are thin, and the measurement says the pattern label is
+not yet distinguishable from silence. Grouping by `topic` is supported by both numbers; a
+`pattern` level should be presented as a filter over named questions rather than as a statistic,
+and the "Unspecified" bucket will be the largest one on the page.

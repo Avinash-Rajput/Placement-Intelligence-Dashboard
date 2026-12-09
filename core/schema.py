@@ -596,6 +596,91 @@ class ExperienceRecord(ExtractionResult):
         return self
 
 
+class QuestionTag(BaseModel):
+    """What one question in one round was about: a topic, and a technique.
+
+    `Round.questions` is a list of strings and `Round.topics` belongs to the
+    round, so the extracted records can say that a round covered Arrays and
+    Two Pointers but not *which* question was the two-pointer array problem.
+    This is that missing row, produced by `pipeline/tag_questions.py` as a
+    separate cheap pass over `data/extracted/records.jsonl` - the extraction
+    itself is not re-run and `ExtractionResult` is unchanged, so the records
+    and the 50-post answer key stay valid.
+
+    The three indices are the join back: `post_id` plus the position of the
+    round in `rounds` and of the question in that round's `questions`, both
+    counted from zero. Positions rather than the question's text, because the
+    text is not unique (two posts ask "Reverse a linked list") and is not a
+    stable key for a database row.
+
+    `topic` and `pattern` are deliberately two fields and not one. A student
+    drills down Arrays (42) -> Two Pointers (11) -> the questions, so the
+    thing the data is held in and the technique that solves it are counted
+    separately; a question may well have the first and not the second, and
+    most non-coding questions have no second at all.
+
+    Both are nullable and null is the common, correct answer for a question
+    whose text does not make the answer clear. A guessed label is worse than
+    no label here: these counts are what the company page charts and what the
+    prep plan prioritises by, so one invented pattern per round would show a
+    student a technique no interviewer asked about (CLAUDE.md rule 5).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    post_id: RequiredText = Field(
+        description="The `post_id` of the post the question came from. Never null."
+    )
+    round_index: int = Field(
+        ge=0,
+        description=(
+            "Position of the round in the record's `rounds` list, counted "
+            "from zero. Never null."
+        ),
+    )
+    question_index: int = Field(
+        ge=0,
+        description=(
+            "Position of the question in that round's `questions` list, "
+            "counted from zero. Never null."
+        ),
+    )
+    topic: OptionalText = Field(
+        default=None,
+        description=(
+            "What the question is about, as one topic name from the topic "
+            "list you were given - any category, so an HR or a DBMS question "
+            "has a topic too. Null when the question text does not make it "
+            "clear; never guess. A vague mention is still a topic: 'they "
+            "asked an array question' is Arrays."
+        ),
+    )
+    pattern: OptionalText = Field(
+        default=None,
+        description=(
+            "The technique the question is meant to be solved with, as one "
+            "name from the pattern list you were given, e.g. 'Pair with "
+            "given sum in a sorted array' is Two Pointers. Null whenever the "
+            "question text does not make the intended technique clear, which "
+            "includes every question that is not a coding problem (HR, "
+            "aptitude, core CS) and every vague mention of one ('a DP "
+            "problem' names a topic, not a technique it reveals). Never "
+            "guess, and never put a name here that is not on the pattern "
+            "list."
+        ),
+    )
+    confidence: float = Field(
+        ge=0.0,
+        le=1.0,
+        description=(
+            "How well the question's text supports the labels above, from "
+            "0.0 to 1.0. Low for a one-word mention. Never null: a missing "
+            "confidence cannot be distinguished from a low one, and "
+            "downstream filtering depends on it."
+        ),
+    )
+
+
 # --------------------------------------------------------------------------
 # JSON Schema for the extraction prompt
 # --------------------------------------------------------------------------

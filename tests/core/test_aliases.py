@@ -23,6 +23,7 @@ import yaml
 from core import aliases
 from core.aliases import (
     TOPIC_CATEGORIES,
+    TOPIC_KINDS,
     AliasMap,
     alias_key,
     known_companies,
@@ -31,8 +32,11 @@ from core.aliases import (
     normalise_company,
     normalise_skill,
     normalise_topic,
+    patterns,
     reload,
+    structures,
     topic_category,
+    topic_kind,
 )
 
 
@@ -279,6 +283,101 @@ def test_canonical_names_map_to_themselves() -> None:
 # --------------------------------------------------------------------------
 # Loader: a wrong config file must fail loudly
 # --------------------------------------------------------------------------
+
+
+# --------------------------------------------------------------------------
+# Structure or pattern: the two closed lists a question's labels come from
+#
+# `pipeline/tag_questions.py` offers these lists to the model as the only
+# labels it may answer with, and drops anything else to null. A list that
+# quietly loses an entry therefore costs accuracy with no error anywhere,
+# which is what the first group below is about; the second is the loader
+# refusing a `kind` that would put a non-technique into `patterns()`.
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Arrays", "structure"),
+        ("2d array", "structure"),      # an alias answers like its canonical name
+        ("bst", "structure"),
+        ("Two Pointers", "pattern"),
+        ("two pointer", "pattern"),
+        ("dp", "pattern"),
+        ("prefix sums", "pattern"),     # added for issue #51
+        ("merge intervals", "pattern"),
+        ("Searching", None),            # a dsa topic deliberately left kindless
+        ("Data Structures", None),
+        ("Time and Space Complexity", None),
+        ("OOP", None),                  # not dsa, so it can have no kind
+        ("HR Questions", None),
+        ("something nobody lists", None),
+    ],
+)
+def test_topic_kind(text: str, expected: str | None) -> None:
+    assert topic_kind(text) == expected
+
+
+def test_the_two_lists_are_disjoint_and_hold_only_dsa_topics() -> None:
+    """A topic in both lists would be counted twice on the company page; one
+    outside dsa would put "OOP" or "HR Questions" into a technique list."""
+    assert not set(structures()) & set(patterns())
+    for name in [*structures(), *patterns()]:
+        assert topic_category(name) == "dsa", name
+        assert name in known_topics(), name
+
+
+def test_the_shipped_lists_hold_what_the_company_page_groups_by() -> None:
+    """Named outright rather than counted, so dropping an entry from
+    `config/topics.yaml` fails here instead of silently shrinking a chart."""
+    assert set(structures()) == {
+        "Arrays", "Strings", "Linked List", "Stack", "Queue", "Trees",
+        "Binary Search Tree", "Heap", "Trie", "Graphs", "Matrix",
+        "Disjoint Set", "Segment Tree", "Fenwick Tree",
+    }
+    assert set(patterns()) == {
+        "Two Pointers", "Sliding Window", "Binary Search", "Hashing",
+        "Dynamic Programming", "Greedy", "Recursion", "Backtracking",
+        "Sorting", "Bit Manipulation", "BFS", "DFS", "Divide and Conquer",
+        "Math", "Prefix Sum", "Intervals",
+    }
+
+
+def test_the_lists_are_sorted() -> None:
+    """They are rendered into an LLM prompt: a list that reshuffled between
+    processes would defeat prompt caching and make two runs incomparable."""
+    assert structures() == sorted(structures())
+    assert patterns() == sorted(patterns())
+
+
+def test_every_shipped_kind_is_a_known_kind() -> None:
+    kinds = {topic_kind(topic) for topic in known_topics()} - {None}
+    assert kinds == TOPIC_KINDS
+
+
+def test_an_unknown_kind_raises(config_dir) -> None:
+    config_dir("topics.yaml", {"Arrays": {"category": "dsa", "kind": "technique"}})
+    with pytest.raises(ValueError, match="expected one of"):
+        structures()
+
+
+def test_a_kind_on_a_non_dsa_topic_raises(config_dir) -> None:
+    """It would reach `patterns()`, which is the list a question's solution
+    technique is chosen from - and "OOP" is not a technique."""
+    config_dir("topics.yaml", {"OOP": {"category": "core", "kind": "pattern"}})
+    with pytest.raises(ValueError, match="kind belongs to 'dsa' topics only"):
+        patterns()
+
+
+def test_a_dsa_topic_may_have_no_kind(config_dir) -> None:
+    """`kind` is optional: an umbrella label like "Data Structures" is neither
+    a thing to store data in nor a technique, and must stay a legal entry."""
+    config_dir("topics.yaml", {"Data Structures": {"category": "dsa", "aliases": ["dsa"]}})
+    assert normalise_topic("DSA") == "Data Structures"
+    assert topic_kind("Data Structures") is None
+    assert structures() == []
+    assert patterns() == []
 
 
 def test_duplicate_alias_across_two_names_raises(config_dir) -> None:

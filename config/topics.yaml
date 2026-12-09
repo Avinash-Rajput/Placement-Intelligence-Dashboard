@@ -18,6 +18,22 @@
 #   behavioural  HR and managerial rounds
 #   language     a programming language asked about as a subject
 #
+# kind is an extra key, allowed only on a dsa topic, and is one of:
+#   structure    what the data is held in: Arrays, Trees, Graphs, Heap
+#   pattern      the technique that solves the problem: Two Pointers, DP, BFS
+#
+# Why the split: a question is drilled down to on the company page as
+# Arrays (42) -> Two Pointers (11) -> the questions, so "which bucket does
+# this topic head?" has to be a fact in this file rather than a guess in the
+# frontend. `pipeline/tag_questions.py` sends these two lists to the model as
+# the only labels it may answer with, and drops anything else to null, so a
+# topic with no kind can still be a question's topic but can never be its
+# pattern. The three dsa entries deliberately left without a kind - Searching,
+# Data Structures, Time and Space Complexity - are umbrella labels rather than
+# a thing to store data in or a technique to solve with: "Data Structures" as
+# a pattern would mean nothing, and offering "Searching" beside "Binary
+# Search" would split one question's count between the two.
+#
 # Rules for adding an entry:
 # * Keep the grain of what posts actually list. "Paging" is an alias of Memory
 #   Management because posts name the sub-topic but students revise the chapter.
@@ -30,91 +46,127 @@
 # --- Data structures and algorithms --------------------------------------
 Arrays:
   category: dsa
+  kind: structure
   aliases: [array, 1d array, array problems]
 Strings:
   category: dsa
+  kind: structure
   aliases: [string, string manipulation, string problems]
 Linked List:
   category: dsa
+  kind: structure
   aliases: [linked lists, singly linked list, doubly linked list, circular linked list]
 Stack:
   category: dsa
+  kind: structure
   aliases: [stacks]
 Queue:
   category: dsa
+  kind: structure
   aliases: [queues, deque, circular queue]
 Hashing:
   category: dsa
+  kind: pattern
   aliases: [hash map, hashmap, hash table, hashtable, hash set, hashset, maps]
 Trees:
   category: dsa
+  kind: structure
   aliases: [tree, binary tree, binary trees, tree traversal, n-ary tree]
 Binary Search Tree:
   category: dsa
+  kind: structure
   aliases: [bst, binary search trees, balanced bst, avl tree]
 Heap:
   category: dsa
+  kind: structure
   aliases: [heaps, priority queue, min heap, max heap]
 Trie:
   category: dsa
+  kind: structure
   aliases: [tries, prefix tree]
 Graphs:
   category: dsa
+  kind: structure
   aliases: [graph, graph theory, graph problems, topological sort, dijkstra, shortest path]
 BFS:
   category: dsa
+  kind: pattern
   aliases: [breadth first search, level order traversal]
 DFS:
   category: dsa
+  kind: pattern
   aliases: [depth first search]
 Dynamic Programming:
   category: dsa
+  kind: pattern
   aliases: [dp, dynamic programing, memoization, memoisation, tabulation, dp on trees]
 Greedy:
   category: dsa
+  kind: pattern
   aliases: [greedy algorithms, greedy algorithm, greedy approach]
 Recursion:
   category: dsa
+  kind: pattern
   aliases: [recursive problems, recursion problems]
 Backtracking:
   category: dsa
+  kind: pattern
   aliases: [back tracking, n queens, n-queens]
 Sorting:
   category: dsa
+  kind: pattern
   aliases: [sort, sorting algorithms, sorting algorithm, merge sort, quick sort, bubble sort]
 Searching:
   category: dsa
   aliases: [search algorithms, linear search]
 Binary Search:
   category: dsa
+  kind: pattern
   aliases: [binary search on answer, bisection]
 Two Pointers:
   category: dsa
+  kind: pattern
   aliases: [two pointer, 2 pointers, two pointer approach]
 Sliding Window:
   category: dsa
+  kind: pattern
   aliases: [sliding windows, window sliding]
 Bit Manipulation:
   category: dsa
+  kind: pattern
   aliases: [bitwise, bitwise operators, bit masking, bitmask, bit magic, bits]
 Matrix:
   category: dsa
+  kind: structure
   aliases: [matrices, 2d array, 2d arrays, grid, grid problems]
 Divide and Conquer:
   category: dsa
+  kind: pattern
   aliases: [divide & conquer]
 Disjoint Set:
   category: dsa
+  kind: structure
   aliases: [union find, dsu, disjoint set union]
 Segment Tree:
   category: dsa
+  kind: structure
   aliases: [segment trees, range query]
 Fenwick Tree:
   category: dsa
+  kind: structure
   aliases: [fenwick, binary indexed tree]
 Math:
   category: dsa
+  kind: pattern
   aliases: [maths, mathematics, number theory, prime numbers, modular arithmetic]
+Prefix Sum:
+  category: dsa
+  kind: pattern
+  aliases: [prefix sums, cumulative sum]
+Intervals:
+  category: dsa
+  kind: pattern
+  aliases: [merge intervals, overlapping intervals]
 Data Structures:
   category: dsa
   aliases: [ds, data structure, dsa, data structures and algorithms, data structures & algorithms]
