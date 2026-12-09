@@ -30,6 +30,7 @@ from collections.abc import Callable
 from typing import Any, Final
 
 import httpx
+import httpx2
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
@@ -46,6 +47,23 @@ from core.llm.base import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: Network failures that never produced an HTTP response. `google-genai`
+#: sends requests through `httpx2` by default, while the tests inject a plain
+#: `httpx` client, so both families are listed.
+_NETWORK_ERRORS: Final[tuple[type[BaseException], ...]] = (
+    httpx.TransportError,
+    httpx2.TransportError,
+)
+_TIMEOUT_ERRORS: Final[tuple[type[BaseException], ...]] = (
+    httpx.TimeoutException,
+    httpx2.TimeoutException,
+)
+
+#: Status recorded for a connection Gemini dropped without answering. It is
+#: the same transient overload a 503 reports, just one the server failed to
+#: put into words, so it gets the same retry.
+DROPPED_CONNECTION_STATUS: Final[int] = 503
 
 PROVIDER: Final[str] = "gemini"
 
@@ -149,10 +167,22 @@ def _classify(exc: BaseException) -> ApiFailure | None:
     """Turn a `google-genai` exception into an `ApiFailure`, or `None`.
 
     `errors.APIError` is the base of both `ClientError` (4xx) and
-    `ServerError` (5xx) and carries the status as `.code`. Anything else -
+    `ServerError` (5xx) and carries the status as `.code`. A dropped
+    connection is retried like a 503, and a timeout is failed without a
+    retry (see the branches below). Anything else -
     a bad argument, a broken schema built in this repo - is a bug here and is
     left to propagate unchanged.
     """
+    if isinstance(exc, _TIMEOUT_ERRORS):
+        # Not retried (a 60-second timeout times four would quadruple the
+        # worst case of a batch), but still classified, so the post is logged
+        # as a failure and the batch carries on instead of crashing.
+        return ApiFailure(status=None)
+    if isinstance(exc, _NETWORK_ERRORS):
+        # "Server disconnected without sending a response" arrives here, not
+        # as an APIError. Left unclassified it escaped every handler and
+        # killed a multi-hour extraction run, so treat it like a 503.
+        return ApiFailure(status=DROPPED_CONNECTION_STATUS)
     if not isinstance(exc, errors.APIError):
         return None
     retry_after: float | None = None

@@ -31,6 +31,7 @@ from typing import Any
 
 import groq._base_client
 import httpx
+import httpx2
 import pytest
 
 from core.llm import API_KEY_VARIABLES, PROVIDERS, LLMConfigError, get_client
@@ -46,6 +47,7 @@ from core.llm.base import (
     validate_json,
 )
 from core.llm.gemini import GeminiClient, adapt_schema
+from core.llm.gemini import _classify as gemini_classify
 from core.llm.groq import _SDK_REQUEST_LOGGER, GroqClient
 from core.schema import ExtractionResult
 
@@ -350,6 +352,81 @@ def test_groq_obeys_a_retry_after_header() -> None:
     build_groq(api, clock).complete_json("sys", "post text", ExtractionResult)
 
     assert clock.slept == [7.0]
+
+
+class FlakyApi(FakeApi):
+    """A `FakeApi` whose queue may hold exceptions, raised in place of a response.
+
+    A dropped connection or a timeout never produces an HTTP response, so the
+    only way to exercise it is for the transport itself to raise.
+    """
+
+    def __init__(self, outcomes: list[httpx.Response | BaseException]) -> None:
+        super().__init__([])
+        self._outcomes = outcomes
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        outcome = self._outcomes[min(len(self.requests) - 1, len(self._outcomes) - 1)]
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+
+def test_gemini_retries_a_dropped_connection() -> None:
+    # The failure that crashed a multi-hour extraction run on 9 Dec 2026.
+    clock = Clock()
+    api = FlakyApi(
+        [
+            httpx.RemoteProtocolError("Server disconnected without sending a response."),
+            gemini_ok(MODEL_ANSWER),
+        ]
+    )
+    result = build_gemini(api, clock).complete_json("sys", "post text", ExtractionResult)
+
+    assert result["company"] == "Infosys"
+    assert api.call_count == 2
+    assert len(clock.slept) == 1
+
+
+def test_gemini_gives_up_on_a_connection_that_keeps_dropping() -> None:
+    clock = Clock()
+    api = FlakyApi([httpx.ConnectError("connection refused")])
+
+    with pytest.raises(LLMTransportError) as caught:
+        build_gemini(api, clock).complete_json("sys", "post text", ExtractionResult)
+
+    assert caught.value.status == 503
+    assert api.call_count == MAX_ATTEMPTS
+
+
+def test_gemini_fails_a_timeout_without_retrying() -> None:
+    # Classified, so extract.py logs the post and moves on, but not retried.
+    clock = Clock()
+    api = FlakyApi([httpx.ReadTimeout("timed out")])
+
+    with pytest.raises(LLMTransportError) as caught:
+        build_gemini(api, clock).complete_json("sys", "post text", ExtractionResult)
+
+    assert caught.value.status is None
+    assert api.call_count == 1
+    assert clock.slept == []
+
+
+@pytest.mark.parametrize(
+    ("exc", "status"),
+    [
+        (httpx2.RemoteProtocolError("Server disconnected without sending a response."), 503),
+        (httpx2.ConnectError("connection refused"), 503),
+        (httpx2.ReadTimeout("timed out"), None),
+    ],
+)
+def test_gemini_classifies_httpx2_network_errors(exc: BaseException, status: int | None) -> None:
+    # Production requests go through httpx2, which the injected test client
+    # above does not; this pins the classification for that path too.
+    failure = gemini_classify(exc)
+    assert failure is not None
+    assert failure.status == status
 
 
 @pytest.mark.parametrize("provider", ["gemini", "groq"])
